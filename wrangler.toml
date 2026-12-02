@@ -1,0 +1,7 @@
+name = "stock-tracker"
+pages_build_output_dir = "public"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "STOCK_KV"
+id = "a308023bc9c9476ab14feec5b2838b16"
