@@ -1,6 +1,10 @@
 name = "stock-tracker"
-pages_build_output_dir = "public"
+main = "worker.js"
 compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
 
 [[kv_namespaces]]
 binding = "STOCK_KV"
