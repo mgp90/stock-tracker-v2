@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseFolio — Stock &amp; Portfolio Tracker</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Authentication View (shown when signed out) -->
+  <section id="auth-view" class="auth-screen hidden" aria-label="Account sign in">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand">
+          <span class="brand-logo" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity="0.14"/>
+              <path d="M5 15.5L9.5 11L13 13.5L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M15 7H19V11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <div>
+            <span class="brand-name">PulseFolio</span>
+            <span class="brand-sub">Personal Stock Tracker</span>
+          </div>
+        </div>
+        <p class="muted-text" style="margin: 10px 0 0;">Sign in or create an account to save your holdings, watchlist, and price alerts.</p>
+      </div>
+
+      <div class="segmented auth-tabs" role="tablist" aria-label="Authentication mode">
+        <button id="auth-tab-login" type="button" role="tab" aria-selected="true" class="seg-btn active" data-auth-tab="login">Sign In</button>
+        <button id="auth-tab-signup" type="button" role="tab" aria-selected="false" class="seg-btn" data-auth-tab="signup">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="form-login" class="auth-form">
+        <div class="form-field">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-field">
+          <label for="login-password">Password</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+        </div>
+        <p id="login-error" class="form-error hidden" role="alert"></p>
+        <button id="btn-login-submit" type="submit" class="btn btn-primary auth-submit">Sign In</button>
+        <div class="auth-divider"><span>or</span></div>
+        <button id="btn-demo-login" type="button" class="btn btn-ghost auth-submit">
+          Sign in with Demo Account
+        </button>
+        <p class="muted-text auth-hint">Demo credentials: <code>demo@pulsefolio.app</code> / <code>demo1234</code></p>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="form-signup" class="auth-form hidden">
+        <div class="form-field">
+          <label for="signup-name">Full Name</label>
+          <input id="signup-name" type="text" required minlength="2" maxlength="60" autocomplete="name" placeholder="Alex Rivera" />
+        </div>
+        <div class="form-field">
+          <label for="signup-email">Email</label>
+          <input id="signup-email" type="email" required autocomplete="email" placeholder="you@example.com" />
+        </div>
+        <div class="form-field">
+          <label for="signup-password">Password (min 6 characters)</label>
+          <input id="signup-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Create a password" />
+        </div>
+        <label class="checkbox-row">
+          <input id="signup-sample" type="checkbox" checked />
+          <span>Start with sample starter portfolio</span>
+        </label>
+        <p id="signup-error" class="form-error hidden" role="alert"></p>
+        <button id="btn-signup-submit" type="submit" class="btn btn-primary auth-submit">Create Account</button>
+      </form>
+    </div>
+  </section>
+
+  <div id="app-shell" class="hidden">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="currentColor" opacity="0.14"/>
+            <path d="M5 15.5L9.5 11L13 13.5L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M15 7H19V11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-name">PulseFolio</span>
+          <span class="brand-sub">Stock Tracker</span>
+        </div>
+      </div>
+
+      <div class="search-wrap" role="search">
+        <label for="global-search" class="sr-only">Search ticker or company</label>
+        <input
+          id="global-search"
+          type="search"
+          class="search-input"
+          placeholder="Search ticker (e.g. AAPL, NVDA, SPY) — press /"
+          autocomplete="off"
+          aria-expanded="false"
+          aria-controls="search-results"
+        />
+        <span class="search-kbd" aria-hidden="true">/</span>
+        <div id="search-results" class="search-dropdown hidden" role="listbox" aria-label="Ticker search results"></div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="source-pill" title="Market data feed mode">
+          <span id="feed-dot" class="feed-dot" aria-hidden="true"></span>
+          <label for="feed-mode-select" class="sr-only">Market data source</label>
+          <select id="feed-mode-select" class="select-compact" aria-label="Market data source">
+            <option value="auto">Auto (Live + Sim)</option>
+            <option value="simulated">Simulated Live</option>
+          </select>
+        </div>
+
+        <div class="source-pill" title="Portfolio & market feed currency">
+          <label for="currency-select" class="sr-only">Display and feed currency</label>
+          <select id="currency-select" class="select-compact" aria-label="Display and feed currency">
+            <option value="USD">USD ($)</option>
+            <option value="EUR">EUR (€)</option>
+          </select>
+        </div>
+
+        <button id="btn-refresh" type="button" class="btn btn-icon" title="Refresh quotes now" aria-label="Refresh quotes now">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+
+        <button id="btn-auto-refresh" type="button" class="btn btn-ghost btn-sm active" aria-pressed="true" title="Toggle 10s live updates">
+          Live 10s
+        </button>
+
+        <button id="btn-privacy" type="button" class="btn btn-icon" aria-pressed="false" title="Hide dollar balances" aria-label="Hide dollar balances">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+
+        <button id="btn-theme" type="button" class="btn btn-icon" title="Switch light or dark theme" aria-label="Switch light or dark theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+
+        <button id="btn-data-tools" type="button" class="btn btn-ghost btn-sm">Import / Export</button>
+
+        <button id="btn-add-position" type="button" class="btn btn-primary btn-sm">
+          + Add Stock
+        </button>
+
+        <div id="user-account-pill" class="user-pill">
+          <span id="user-avatar" class="user-avatar" aria-hidden="true">DI</span>
+          <span id="user-name" class="user-name">Demo Investor</span>
+          <button id="btn-logout" type="button" class="btn btn-ghost btn-xs">Log Out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- KPI Summary Strip -->
+    <section class="kpi-grid" aria-label="Portfolio summary">
+      <article class="kpi-card">
+        <div class="kpi-label">Portfolio Value</div>
+        <div id="kpi-total-value" class="kpi-value sensitive">$0.00</div>
+        <div id="kpi-cost-basis" class="kpi-sub sensitive">Cost basis: $0.00</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Total Return</div>
+        <div id="kpi-total-return" class="kpi-value sensitive">$0.00</div>
+        <div id="kpi-total-return-pct" class="kpi-sub">0.00%</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Today's Change</div>
+        <div id="kpi-day-change" class="kpi-value sensitive">$0.00</div>
+        <div id="kpi-day-change-pct" class="kpi-sub">0.00%</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Holdings &amp; Top Mover</div>
+        <div id="kpi-holdings-count" class="kpi-value">0 positions</div>
+        <div id="kpi-top-mover" class="kpi-sub">—</div>
+      </article>
+    </section>
+
+    <!-- Main Dashboard Two-Column Grid -->
+    <div class="dashboard-grid">
+      <div class="col-primary">
+        <!-- Interactive Chart Card -->
+        <section class="card chart-card" aria-label="Price and portfolio chart">
+          <div class="chart-header">
+            <div class="chart-title-group">
+              <div class="segmented" role="tablist" aria-label="Chart mode">
+                <button id="tab-chart-stock" type="button" role="tab" aria-selected="true" class="seg-btn active">Stock Chart</button>
+                <button id="tab-chart-portfolio" type="button" role="tab" aria-selected="false" class="seg-btn">Portfolio Value</button>
+              </div>
+              <div id="chart-asset-info" class="asset-headline">
+                <div class="asset-title-row">
+                  <span id="chart-symbol" class="ticker-badge">AAPL</span>
+                  <span id="chart-name" class="asset-name">Apple Inc.</span>
+                  <span id="chart-source-badge" class="pill pill-muted">Simulated</span>
+                </div>
+                <div class="asset-price-row">
+                  <span id="chart-price" class="asset-price">$0.00</span>
+                  <span id="chart-change" class="asset-change">+0.00 (0.00%)</span>
+                  <span id="chart-meta-stats" class="asset-meta-stats"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-controls">
+              <div class="segmented" id="chart-type-group" role="group" aria-label="Chart style">
+                <button type="button" class="seg-btn active" data-chart-type="area">Area</button>
+                <button type="button" class="seg-btn" data-chart-type="candles">Candles</button>
+              </div>
+              <div class="segmented" id="chart-range-group" role="group" aria-label="Time range">
+                <button type="button" class="seg-btn" data-range="1D">1D</button>
+                <button type="button" class="seg-btn" data-range="1W">1W</button>
+                <button type="button" class="seg-btn active" data-range="1M">1M</button>
+                <button type="button" class="seg-btn" data-range="3M">3M</button>
+                <button type="button" class="seg-btn" data-range="1Y">1Y</button>
+                <button type="button" class="seg-btn" data-range="ALL">ALL</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chart-canvas-wrap">
+            <canvas id="main-chart" height="290" aria-label="Interactive price chart"></canvas>
+            <div id="chart-tooltip" class="chart-tooltip hidden" role="status"></div>
+          </div>
+
+          <div class="chart-footer" id="chart-quick-actions">
+            <span class="muted-text" id="last-updated-text">Updated just now</span>
+            <div class="chart-action-btns">
+              <button id="btn-chart-buy" type="button" class="btn btn-ghost btn-sm">+ Buy / Edit</button>
+              <button id="btn-chart-watch" type="button" class="btn btn-ghost btn-sm">Watch</button>
+              <button id="btn-chart-alert" type="button" class="btn btn-ghost btn-sm">Set Alert</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Holdings / Transactions / Alerts Card -->
+        <section class="card table-card" aria-label="Portfolio details">
+          <div class="card-header-row">
+            <div class="segmented" role="tablist" aria-label="Portfolio sections">
+              <button type="button" role="tab" aria-selected="true" class="seg-btn active" data-panel="holdings">
+                Holdings <span id="badge-holdings" class="count-badge">0</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-panel="transactions">
+                Transactions <span id="badge-transactions" class="count-badge">0</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" class="seg-btn" data-panel="alerts">
+                Alerts <span id="badge-alerts" class="count-badge">0</span>
+              </button>
+            </div>
+
+            <div class="table-filters" id="holdings-filters">
+              <label for="holdings-filter-input" class="sr-only">Filter holdings</label>
+              <input id="holdings-filter-input" type="search" class="input-compact" placeholder="Filter ticker..." />
+              <label for="sector-filter-select" class="sr-only">Filter by sector</label>
+              <select id="sector-filter-select" class="select-compact">
+                <option value="ALL">All Sectors</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Holdings Panel -->
+          <div id="panel-holdings" class="panel-body">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th><button type="button" class="sort-btn" data-sort="symbol">Stock</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="shares">Shares</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="price">Price</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="changePercent">Day</button></th>
+                    <th class="center">7D</th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="marketValue">Value</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="totalReturn">Total Return</button></th>
+                    <th class="num"><button type="button" class="sort-btn" data-sort="weight">Weight</button></th>
+                    <th class="num">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="holdings-tbody"></tbody>
+              </table>
+            </div>
+            <div id="holdings-empty" class="empty-state hidden">
+              <p>No matching stock positions yet.</p>
+              <button id="btn-empty-add" type="button" class="btn btn-primary btn-sm">+ Add your first stock</button>
+            </div>
+          </div>
+
+          <!-- Transactions Panel -->
+          <div id="panel-transactions" class="panel-body hidden">
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Symbol</th>
+                    <th class="num">Shares</th>
+                    <th class="num">Price</th>
+                    <th class="num">Total</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-tbody"></tbody>
+              </table>
+            </div>
+            <div id="transactions-empty" class="empty-state hidden">
+              <p>No trades logged yet. Adding or selling a position records a transaction here.</p>
+            </div>
+          </div>
+
+          <!-- Alerts Panel -->
+          <div id="panel-alerts" class="panel-body hidden">
+            <div class="alerts-toolbar">
+              <span class="muted-text">Alerts trigger automatically as prices update.</span>
+              <button id="btn-new-alert" type="button" class="btn btn-primary btn-sm">+ New Price Alert</button>
+            </div>
+            <div id="alerts-list" class="alerts-list"></div>
+            <div id="alerts-empty" class="empty-state hidden">
+              <p>No price alerts set. Click "+ New Price Alert" to monitor a target price.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="col-secondary" aria-label="Allocation and watchlist">
+        <!-- Allocation Card -->
+        <section class="card allocation-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Allocation</h2>
+            <div class="segmented" role="group" aria-label="Allocation grouping">
+              <button type="button" class="seg-btn active" data-alloc="holding">By Stock</button>
+              <button type="button" class="seg-btn" data-alloc="sector">By Sector</button>
+            </div>
+          </div>
+          <div class="allocation-body">
+            <div id="allocation-donut" class="donut-wrap" aria-label="Portfolio allocation donut chart"></div>
+            <ul id="allocation-legend" class="allocation-legend"></ul>
+          </div>
+        </section>
+
+        <!-- Watchlist Card -->
+        <section class="card watchlist-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Watchlist</h2>
+            <span id="watchlist-count" class="count-badge">0</span>
+          </div>
+          <form id="watchlist-add-form" class="inline-form">
+            <label for="watchlist-input" class="sr-only">Add ticker to watchlist</label>
+            <input id="watchlist-input" type="text" class="input-compact" placeholder="Add ticker (e.g. PLTR)" maxlength="10" />
+            <button type="submit" class="btn btn-ghost btn-sm">Watch</button>
+          </form>
+          <ul id="watchlist-items" class="watchlist-list"></ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Position Modal -->
+  <dialog id="modal-position" class="modal" aria-labelledby="modal-position-title">
+    <form id="form-position" class="modal-box" method="dialog">
+      <div class="modal-header">
+        <h2 id="modal-position-title">Add Stock Position</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close="modal-position" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pos-mode" value="buy" />
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="pos-symbol">Ticker Symbol</label>
+            <input id="pos-symbol" type="text" required maxlength="10" placeholder="AAPL" autocomplete="off" />
+          </div>
+          <div class="form-field">
+            <label for="pos-action">Action</label>
+            <select id="pos-action">
+              <option value="buy">Buy / Add Shares</option>
+              <option value="edit">Set Exact Position</option>
+              <option value="sell">Sell Shares</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="pos-shares">Shares</label>
+            <input id="pos-shares" type="number" step="any" min="0.0001" required placeholder="10" />
+          </div>
+          <div class="form-field">
+            <label id="pos-price-label" for="pos-price">Price / Avg Cost ($)</label>
+            <input id="pos-price" type="number" step="0.01" min="0.01" required placeholder="185.00" />
+          </div>
+          <div class="form-field">
+            <label for="pos-date">Date</label>
+            <input id="pos-date" type="date" required />
+          </div>
+          <div class="form-field">
+            <label for="pos-sector">Sector (optional)</label>
+            <input id="pos-sector" type="text" maxlength="32" placeholder="Auto-detected" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="pos-notes">Notes</label>
+          <input id="pos-notes" type="text" maxlength="120" placeholder="Long-term core holding" />
+        </div>
+        <p id="pos-error" class="form-error hidden" role="alert"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="modal-position">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="pos-submit-btn">Save Position</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Price Alert Modal -->
+  <dialog id="modal-alert" class="modal" aria-labelledby="modal-alert-title">
+    <form id="form-alert" class="modal-box" method="dialog">
+      <div class="modal-header">
+        <h2 id="modal-alert-title">Create Price Alert</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close="modal-alert" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="alert-symbol">Ticker Symbol</label>
+            <input id="alert-symbol" type="text" required maxlength="10" placeholder="AAPL" />
+          </div>
+          <div class="form-field">
+            <label for="alert-condition">Condition</label>
+            <select id="alert-condition">
+              <option value="above">Rises Above</option>
+              <option value="below">Drops Below</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-field">
+          <label id="alert-target-label" for="alert-target">Target Price ($)</label>
+          <input id="alert-target" type="number" step="0.01" min="0.01" required placeholder="250.00" />
+        </div>
+        <p id="alert-error" class="form-error hidden" role="alert"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close="modal-alert">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Alert</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Data Import/Export Modal -->
+  <dialog id="modal-data" class="modal" aria-labelledby="modal-data-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-data-title">Portfolio Backup &amp; Data</h2>
+        <button type="button" class="btn btn-icon modal-close" data-close="modal-data" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body data-tools-body">
+        <p class="muted-text">All portfolio holdings, watchlist tickers, transactions, and alerts are saved automatically in your browser.</p>
+        <div class="data-actions-grid">
+          <button id="btn-export-json" type="button" class="btn btn-ghost">Export JSON Backup</button>
+          <button id="btn-export-csv" type="button" class="btn btn-ghost">Export Holdings CSV</button>
+        </div>
+        <div class="form-field">
+          <label for="import-json-file">Restore from JSON Backup</label>
+          <input id="import-json-file" type="file" accept=".json,application/json" />
+        </div>
+        <hr class="divider" />
+        <div class="data-actions-grid">
+          <button id="btn-reset-demo" type="button" class="btn btn-ghost">Load Sample Portfolio</button>
+          <button id="btn-clear-all" type="button" class="btn btn-danger">Clear Portfolio</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast notifications -->
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  </div><!-- /#app-shell -->
+
+  <script type="module" src="/js/app.js?v=4"></script>
+</body>
+</html>

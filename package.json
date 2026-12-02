@@ -1,0 +1,11 @@
+{
+  "name": "stock-tracker",
+  "version": "1.0.0",
+  "description": "Personal portfolio & stock watchlist web app with live/simulated quotes and interactive charts",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
