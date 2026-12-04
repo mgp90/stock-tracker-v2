@@ -1,4 +1,4 @@
-name = "stock-tracker"
+name = "stock-tracker-v2"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
