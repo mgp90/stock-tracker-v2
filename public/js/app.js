@@ -24,6 +24,12 @@ let state = createSampleState();
 const quotesMap = new Map();
 let currentFxRate = 0.9245;
 
+const PROVIDER_LABELS = { twelvedata: 'Twelve Data', eodhd: 'EODHD', yahoo: 'Yahoo Finance' };
+
+function providerLabel(provider) {
+  return PROVIDER_LABELS[provider] || 'Live feed';
+}
+
 function getActiveCurrency() {
   return state?.settings?.currency === 'EUR' ? 'EUR' : 'USD';
 }
@@ -183,15 +189,19 @@ async function fetchQuotes() {
       currentFxRate = data.fxRate;
     }
     let anyLive = false;
+    const providers = new Set();
     for (const q of data.quotes || []) {
       quotesMap.set(q.symbol, q);
-      if (q.source === 'live') anyLive = true;
+      if (q.source === 'live') {
+        anyLive = true;
+        providers.add(providerLabel(q.provider));
+      }
     }
 
     const dot = $('feed-dot');
     dot.classList.toggle('sim', !anyLive);
     const fxNote = currency === 'EUR' ? ` · 1 USD = ${currentFxRate.toFixed(4)} EUR (${data.fxSource === 'live' ? 'Live FX' : 'Sim FX'})` : '';
-    $('last-updated-text').textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · ${anyLive ? 'Live Yahoo Finance' : 'Simulated Live Feed'}${fxNote}`;
+    $('last-updated-text').textContent = `Updated ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · ${anyLive ? `Live: ${[...providers].join(' + ')}` : 'Simulated Live Feed'}${fxNote}`;
 
     const { nextAlerts, newlyTriggered } = evaluatePriceAlerts(state.alerts, quotesMap, getBaseMultiplier());
     if (newlyTriggered.length > 0) {
@@ -263,7 +273,8 @@ async function fetchAndRenderChart() {
 
     $('chart-symbol').textContent = 'PORTFOLIO';
     $('chart-name').textContent = `Aggregate Market Value (${currency})`;
-    $('chart-source-badge').textContent = histories.some((h) => h.hist.source === 'live') ? 'Live' : 'Simulated';
+    const liveProviders = [...new Set(histories.filter((h) => h.hist.source === 'live').map((h) => providerLabel(h.hist.provider)))];
+    $('chart-source-badge').textContent = liveProviders.length ? `Live · ${liveProviders.join(' + ')}` : 'Simulated';
     $('chart-source-badge').className = `pill ${histories.some((h) => h.hist.source === 'live') ? 'pill-live' : 'pill-muted'}`;
     $('chart-price').textContent = masked ? '•••••' : fmt(summary.totalValue);
     $('chart-change').textContent = `${masked ? '••••' : fmtSigned(diff)} (${formatPercent(pct)})`;
@@ -294,7 +305,7 @@ async function fetchAndRenderChart() {
   $('chart-symbol').textContent = selectedSymbol;
   $('chart-name').textContent = quote?.name || hist.name || selectedSymbol;
   const isLive = hist.source === 'live';
-  $('chart-source-badge').textContent = isLive ? 'Live' : 'Simulated';
+  $('chart-source-badge').textContent = isLive ? `Live · ${providerLabel(hist.provider)}` : 'Simulated';
   $('chart-source-badge').className = `pill ${isLive ? 'pill-live' : 'pill-muted'}`;
   $('chart-price').textContent = fmt(currentPrice);
   $('chart-change').textContent = `${fmtSigned(diff)} (${formatPercent(pct)})`;

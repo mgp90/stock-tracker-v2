@@ -21,7 +21,7 @@ import {
   exportHoldingsToCsv
 } from '../public/js/store.js';
 import { createAuthStore, hashPassword, verifyPassword } from '../lib/auth.js';
-import { createApp } from '../server.js';
+import { createApp, createFileKv } from '../server.js';
 
 function invokeApp(app, reqUrl, { method = 'GET', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -161,14 +161,14 @@ test('store handles buy, sell, summary math, alerts, and CSV export', () => {
 });
 
 test('authStore hashes passwords and isolates accounts and portfolios', async () => {
-  const hash = hashPassword('secret123');
-  assert.ok(verifyPassword('secret123', hash));
-  assert.equal(verifyPassword('wrongpass', hash), false);
+  const hash = await hashPassword('secret123');
+  assert.ok(await verifyPassword('secret123', hash));
+  assert.equal(await verifyPassword('wrongpass', hash), false);
 
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pulsefolio-auth-'));
   const dataFile = path.join(tempDir, 'store.json');
   try {
-    const authStore = createAuthStore(dataFile);
+    const authStore = createAuthStore(createFileKv(dataFile));
 
     const demoLogin = await authStore.login({ email: 'demo@pulsefolio.app', password: 'demo1234' });
     assert.equal(demoLogin.user.email, 'demo@pulsefolio.app');
@@ -201,7 +201,7 @@ test('server serves HTML, market APIs, and full signup/signin/portfolio/logout f
 
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pulsefolio-srv-'));
   const dataFile = path.join(tempDir, 'store.json');
-  const authStore = createAuthStore(dataFile);
+  const authStore = createAuthStore(createFileKv(dataFile));
   const app = createApp({ authStore });
 
   try {

@@ -10,7 +10,9 @@ import {
   searchTickers,
   normalizeSymbol,
   normalizeCurrency,
-  getUsdToEurRate
+  getUsdToEurRate,
+  configureMarketData,
+  getProviderStatus
 } from './lib/marketData.js';
 import {
   createAuthStore,
@@ -22,6 +24,35 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DEFAULT_DATA_FILE = path.join(__dirname, 'data', 'store.json');
+
+// KV mínimo respaldado por un archivo JSON, para ejecutar en local sin Cloudflare.
+// Implementa la parte de la API de Workers KV que usa lib/auth.js: get(key, 'json') y put(key, value).
+export function createFileKv(filePath = DEFAULT_DATA_FILE) {
+  async function readAll() {
+    try {
+      return JSON.parse(await fs.readFile(filePath, 'utf8'));
+    } catch (err) {
+      if (err.code === 'ENOENT') return {};
+      throw err;
+    }
+  }
+  return {
+    async get(key, type) {
+      const all = await readAll();
+      if (!(key in all)) return null;
+      return type === 'json' ? JSON.parse(all[key]) : all[key];
+    },
+    async put(key, value) {
+      const all = await readAll();
+      all[key] = String(value);
+      await fs.mkdir(path.dirname(filePath), { recursive: true });
+      const tmp = `${filePath}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(all), 'utf8');
+      await fs.rename(tmp, filePath);
+    }
+  };
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -112,7 +143,7 @@ async function serveStatic(reqPath, res) {
   }
 }
 
-export function createApp({ authStore = createAuthStore() } = {}) {
+export function createApp({ authStore = createAuthStore(createFileKv()) } = {}) {
   return http.createServer(async (req, res) => {
     const method = (req.method || 'GET').toUpperCase();
     const bodyPromise =
@@ -131,7 +162,7 @@ export function createApp({ authStore = createAuthStore() } = {}) {
       const sessionToken = cookies[SESSION_COOKIE] || '';
 
       if (pathname === '/api/health') {
-        sendJson(res, 200, { ok: true, timestamp: Date.now() });
+        sendJson(res, 200, { ok: true, timestamp: Date.now(), providers: getProviderStatus() });
         return;
       }
 
@@ -266,7 +297,27 @@ export function startServer(port = Number(process.env.PORT) || 3000, options = {
 const isEntrypoint =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
+// Lee .dev.vars (el mismo archivo que usa `wrangler dev`) sin sobrescribir variables ya definidas.
+async function loadDevVars(filePath = path.join(__dirname, '.dev.vars')) {
+  let text;
+  try {
+    text = await fs.readFile(filePath, 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!match || process.env[match[1]] !== undefined) continue;
+    process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
 if (isEntrypoint) {
+  await loadDevVars();
+  configureMarketData({
+    twelveDataKey: process.env.TWELVEDATA_API_KEY,
+    eodhdKey: process.env.EODHD_API_KEY
+  });
   const port = Number(process.env.PORT) || 3000;
   startServer(port).then(() => {
     console.log(`Stock Tracker running at http://127.0.0.1:${port}`);

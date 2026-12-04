@@ -5,7 +5,9 @@ import {
   searchTickers,
   normalizeSymbol,
   normalizeCurrency,
-  getUsdToEurRate
+  getUsdToEurRate,
+  configureMarketData,
+  getProviderStatus
 } from '../../lib/marketData.js';
 import {
   createAuthStore,
@@ -46,12 +48,19 @@ export async function onRequest(context) {
   // Pasamos el binding de Cloudflare KV (env.STOCK_KV) a authStore
   const authStore = createAuthStore(env.STOCK_KV);
 
+  // Claves de proveedores (secrets de Wrangler) y KV como caché compartida de mercado
+  configureMarketData({
+    twelveDataKey: env.TWELVEDATA_API_KEY,
+    eodhdKey: env.EODHD_API_KEY,
+    kv: env.STOCK_KV
+  });
+
   try {
     const cookies = parseCookies(request.headers.get('Cookie') || '');
     const sessionToken = cookies[SESSION_COOKIE] || '';
 
     if (pathname === '/api/health') {
-      return jsonResponse(200, { ok: true, timestamp: Date.now() });
+      return jsonResponse(200, { ok: true, timestamp: Date.now(), providers: getProviderStatus() });
     }
 
     // Rutas de Autenticación
