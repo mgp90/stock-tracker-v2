@@ -22,6 +22,35 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const DEFAULT_DATA_FILE = path.join(__dirname, 'data', 'store.json');
+
+// KV mínimo respaldado por un archivo JSON, para ejecutar en local sin Cloudflare.
+// Implementa la parte de la API de Workers KV que usa lib/auth.js: get(key, 'json') y put(key, value).
+export function createFileKv(filePath = DEFAULT_DATA_FILE) {
+  async function readAll() {
+    try {
+      return JSON.parse(await fs.readFile(filePath, 'utf8'));
+    } catch (err) {
+      if (err.code === 'ENOENT') return {};
+      throw err;
+    }
+  }
+  return {
+    async get(key, type) {
+      const all = await readAll();
+      if (!(key in all)) return null;
+      return type === 'json' ? JSON.parse(all[key]) : all[key];
+    },
+    async put(key, value) {
+      const all = await readAll();
+      all[key] = String(value);
+      await fs.mkdir(path.dirname(filePath), { recursive: true });
+      const tmp = `${filePath}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(all), 'utf8');
+      await fs.rename(tmp, filePath);
+    }
+  };
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -112,7 +141,7 @@ async function serveStatic(reqPath, res) {
   }
 }
 
-export function createApp({ authStore = createAuthStore() } = {}) {
+export function createApp({ authStore = createAuthStore(createFileKv()) } = {}) {
   return http.createServer(async (req, res) => {
     const method = (req.method || 'GET').toUpperCase();
     const bodyPromise =
