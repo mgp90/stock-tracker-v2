@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0b0f17;
   --bg-elev: #121826;
   --bg-card: #161e2e;
@@ -19,6 +20,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --bg: #f3f6fb;
   --bg-elev: #ffffff;
   --bg-card: #ffffff;
@@ -341,6 +343,13 @@ input:focus-visible {
   border: 0;
   background: transparent;
   padding: 2px 0;
+}
+
+/* Native dropdown lists follow the theme (transparent selects would otherwise show light text on white) */
+select option,
+select optgroup {
+  background-color: var(--bg-elev);
+  color: var(--text);
 }
 
 /* Main Layout */
