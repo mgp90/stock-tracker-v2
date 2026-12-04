@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) for `npm start` and `npx wrangler dev`.
+# In production set them as secrets: npx wrangler secret put TWELVEDATA_API_KEY
+TWELVEDATA_API_KEY=
+EODHD_API_KEY=

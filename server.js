@@ -10,7 +10,9 @@ import {
   searchTickers,
   normalizeSymbol,
   normalizeCurrency,
-  getUsdToEurRate
+  getUsdToEurRate,
+  configureMarketData,
+  getProviderStatus
 } from './lib/marketData.js';
 import {
   createAuthStore,
@@ -160,7 +162,7 @@ export function createApp({ authStore = createAuthStore(createFileKv()) } = {}) 
       const sessionToken = cookies[SESSION_COOKIE] || '';
 
       if (pathname === '/api/health') {
-        sendJson(res, 200, { ok: true, timestamp: Date.now() });
+        sendJson(res, 200, { ok: true, timestamp: Date.now(), providers: getProviderStatus() });
         return;
       }
 
@@ -295,7 +297,27 @@ export function startServer(port = Number(process.env.PORT) || 3000, options = {
 const isEntrypoint =
   process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
+// Lee .dev.vars (el mismo archivo que usa `wrangler dev`) sin sobrescribir variables ya definidas.
+async function loadDevVars(filePath = path.join(__dirname, '.dev.vars')) {
+  let text;
+  try {
+    text = await fs.readFile(filePath, 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+    if (!match || process.env[match[1]] !== undefined) continue;
+    process.env[match[1]] = match[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
 if (isEntrypoint) {
+  await loadDevVars();
+  configureMarketData({
+    twelveDataKey: process.env.TWELVEDATA_API_KEY,
+    eodhdKey: process.env.EODHD_API_KEY
+  });
   const port = Number(process.env.PORT) || 3000;
   startServer(port).then(() => {
     console.log(`Stock Tracker running at http://127.0.0.1:${port}`);

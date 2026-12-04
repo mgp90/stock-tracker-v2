@@ -19,6 +19,26 @@ Aplicación web full-stack para el seguimiento de carteras de inversión y cotiz
 - **Backend / Runtime:** Cloudflare Workers (`worker.js` + `functions/api/[[route]].js`).
 - **Base de Datos:** Cloudflare KV (`STOCK_KV`).
 - **Despliegue y CI/CD:** GitHub + Wrangler CLI (`wrangler.toml`).
+- **Datos de mercado:** Twelve Data (EE. UU.) y EODHD (Japón y Europa) en planes gratuitos, con Yahoo Finance y datos simulados como respaldo.
+
+---
+
+## 📡 Proveedores de Datos de Mercado
+
+| Mercado | 1º | 2º | 3º |
+|---|---|---|---|
+| EE. UU. (`AAPL`, `BRK.B`) | Twelve Data | Yahoo Finance | Simulado |
+| Japón y Europa (`7203.T`, `SAP.DE`, `MC.PA`, `SHEL.L`) | EODHD | Yahoo Finance | Simulado |
+| Divisas (USD → EUR/JPY/GBP…) | Twelve Data | Yahoo Finance | Tasas por defecto |
+
+Las claves se configuran como secrets de Wrangler:
+
+```bash
+npx wrangler secret put TWELVEDATA_API_KEY
+npx wrangler secret put EODHD_API_KEY
+```
+
+En local, copia `.dev.vars.example` a `.dev.vars` y rellena las claves. Sin claves la app sigue funcionando con Yahoo y datos simulados. Los límites gratuitos (Twelve Data: 800 créditos/día; EODHD: 20 llamadas/día) se respetan mediante caché en KV y contadores de cuota. `GET /api/health` indica qué proveedores están configurados.
 
 ---
 

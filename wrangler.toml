@@ -9,3 +9,6 @@ binding = "ASSETS"
 [[kv_namespaces]]
 binding = "STOCK_KV"
 id = "a308023bc9c9476ab14feec5b2838b16"
+# Market data API keys are secrets, not vars:
+#   npx wrangler secret put TWELVEDATA_API_KEY
+#   npx wrangler secret put EODHD_API_KEY
