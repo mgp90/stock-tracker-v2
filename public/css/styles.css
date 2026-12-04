@@ -341,7 +341,8 @@ input:focus-visible {
 
 .source-pill .select-compact {
   border: 0;
-  background: transparent;
+  /* Same color as the pill, but opaque: some browsers paint the dropdown list from the select's background */
+  background-color: var(--bg);
   padding: 2px 0;
 }
 
